@@ -105,6 +105,21 @@ tr.dropinto td{border-top:2px solid var(--brass)}
 .sortrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:0 0 10px}
 .sortbtn{background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 11px;font-size:12px;color:var(--ink-soft);font-weight:600}
 .sortbtn:hover{border-color:var(--brass);color:var(--ink)}
+.sortbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ver{font-size:10px;color:#9fb0c9;letter-spacing:.02em;margin-top:1px}
+.blockbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px}
+.blockcard{border:1.5px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin:0 0 16px;background:#fff;box-shadow:0 1px 2px rgba(21,36,59,.04)}
+.blockhead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.blocktitle{font-weight:800;font-size:16px;color:var(--ink);letter-spacing:.01em}
+.blockcounters{display:flex;gap:10px;flex-wrap:wrap}
+.bcount{display:flex;flex-direction:column;gap:3px;font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;max-width:92px;line-height:1.25}
+.bcount input{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 7px;font-size:15px;text-align:center}
+.blockfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.addbtn.small{padding:7px 12px;font-size:13px}
+.delblock{background:none;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer}
+.delblock:hover{border-color:var(--behind);color:var(--behind)}
+th.wk,td.wk{width:48px;text-align:center}
+td.wk{font-weight:700;color:var(--ink-soft)}
 .cntin{width:46px;border:1px solid var(--line);border-radius:6px;padding:3px 5px;font-size:13px;text-align:center;vertical-align:middle}
 .iterow{display:grid;grid-template-columns:70px 1fr 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .iterow:last-child{border-bottom:none}
@@ -204,12 +219,39 @@ td.date input{font-family:var(--mono)}
   td input,td select{min-width:52px}
   .tablewrap{-webkit-overflow-scrolling:touch}
 }
+/* ---- phones: reflow data tables into stacked cards ---- */
+@media (max-width:640px){
+  .tablewrap{border:none;background:transparent;overflow:visible}
+  .rtable, .rtable tbody, .rtable tr, .rtable td{display:block;width:100%}
+  .rtable thead, .rtable tfoot{display:none}
+  .rtable tr{border:1px solid var(--line);border-radius:10px;margin:0 0 12px;background:#fff;overflow:hidden}
+  .rtable td{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:9px 12px;border-bottom:1px solid var(--line-soft)}
+  .rtable tr td:last-child{border-bottom:none}
+  .rtable td::before{content:attr(data-label);flex:0 0 42%;font-size:11px;font-weight:700;
+    text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .rtable td[data-label=""]::before,.rtable td:not([data-label])::before{content:none}
+  .rtable td:not([data-label]){justify-content:center;color:var(--muted)}
+  .rtable td.delcell{justify-content:flex-end;padding:6px 10px}
+  .rtable td input,.rtable td select{flex:1;border:1px solid var(--line);background:#fff;text-align:left}
+  .rtable td.num input{text-align:right}
+  .rtable td.wk{background:var(--ink);color:#fff;font-weight:700;padding:8px 12px}
+  .rtable td.wk::before{color:#cdd6e4}
+  .rtable td[data-label="Continuity"]{justify-content:space-between}
+  .rtable td[data-label="Continuity"] input{flex:0 0 auto;width:20px;height:20px}
+  /* block header counters: two per row, full width */
+  .blockhead{align-items:flex-start}
+  .blockcounters{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bcount{max-width:none}
+  .blockcard{padding:12px 10px}
+  .foot{flex-direction:column;align-items:flex-start;gap:4px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="topbar">
-  <div class="brand"><b>RESIDENCY LOGBOOK</b><span>Family Medicine</span></div>
+  <div class="brand"><b>RESIDENCY LOGBOOK</b><span>Family Medicine</span><span class="ver" id="verTag"></span></div>
   <div class="who" id="who"></div>
   <div class="spacer"></div>
   <div class="filechip" id="filechip"><span class="dot"></span><span class="fname">working copy</span></div>
@@ -372,6 +414,14 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
+const APP_VERSION = "1.1";
+const APP_UPDATED = "December 6, 2026";
+const BLOCK_COUNTERS = [
+  {f:"vas_pre",    lbl:"Vasectomy pre-clinic"},
+  {f:"pinc",       lbl:"PINC"},
+  {f:"sports_inj", lbl:"Sports med injections"},
+  {f:"im_geri",    lbl:"IM geriatrics clinic"},
+];
 
 const PROC_GROUPS = {
   "Competency procedures": ["Continuities","Colposcopy","1st Trimester US","Joint Injection","BFA",
@@ -439,6 +489,23 @@ function migrate(s){
   s.weeks.forEach(w=>{
     ["peds_er_enc","geri_enc","gyn_enc","peds_outpt_enc"].forEach(f=>{ if(w[f]===undefined) w[f]=0; });
   });
+  // --- Blocks: derive a numeric block for each week (back-compat with old "1/1" labels) ---
+  s.blockMeta ||= {};
+  if(!s.blockSortDir) s.blockSortDir="asc";
+  (function(){
+    const byPgy={};
+    s.weeks.forEach(w=>{ (byPgy[w.pgy] ||= []).push(w); });
+    Object.values(byPgy).forEach(list=>{
+      let last=1;
+      list.forEach(w=>{
+        if(w.block===undefined||w.block===null||w.block===""){
+          const bw=parseBW(w.label);         // old files stored label like "1/1"
+          if(Number.isFinite(bw[0])){ w.block=bw[0]; last=bw[0]; }
+          else { w.block=last; }              // unlabeled weeks fall into the running block
+        } else { w.block=num(w.block); last=w.block; }
+      });
+    });
+  })();
   const req = s.goals.requirements;
   if(req["ER Patients"]!==undefined && req["Adult ER Patients"]===undefined) req["Adult ER Patients"]=req["ER Patients"];
   delete req["ER Patients"];
@@ -678,14 +745,30 @@ function renderDashboard(){
   });
 }
 
-/* ---- Encounters by year ---- */
+/* ---- Encounters by year (grouped into blocks) ---- */
 function parseBW(label){ const m=String(label||"").match(/(\d+)\s*\/\s*(\d+)/); return m?[+m[1],+m[2]]:[Infinity,Infinity]; }
-function setYearOrder(y, ordered){ state.weeks = [...state.weeks.filter(w=>num(w.pgy)!==y), ...ordered]; }
-function sortYear(y, dir){
-  const yw=weeksForYear(y).sort((a,b)=>{ const A=parseBW(a.label),B=parseBW(b.label); return (A[0]-B[0])||(A[1]-B[1]); });
-  if(dir==="desc") yw.reverse();
-  setYearOrder(y,yw); save(); render();
+function blockKey(y,b){ return y+"-"+b; }
+function blockMetaGet(y,b){ return state.blockMeta[blockKey(y,b)] || {vas_pre:0,pinc:0,sports_inj:0,im_geri:0}; }
+function ensureBlockMeta(y,b){ const k=blockKey(y,b); if(!state.blockMeta[k]) state.blockMeta[k]={vas_pre:0,pinc:0,sports_inj:0,im_geri:0}; return state.blockMeta[k]; }
+function blockOf(w){ return num(w.block)||1; }
+function weeksInBlock(y,b){ return weeksForYear(y).filter(w=>blockOf(w)===b); }
+function blocksForYear(y, asc){
+  const set=new Set();
+  weeksForYear(y).forEach(w=>set.add(blockOf(w)));
+  Object.keys(state.blockMeta).forEach(k=>{ const i=k.indexOf("-"); if(num(k.slice(0,i))===y) set.add(num(k.slice(i+1))); });
+  let arr=[...set].filter(b=>b>0);
+  const descending = (asc===undefined) ? (state.blockSortDir==="desc") : !asc;
+  arr.sort((a,b)=> descending ? b-a : a-b);
+  return arr;
 }
+function nextBlock(y){ const bs=blocksForYear(y,true); return bs.length ? Math.max(...bs)+1 : 1; }
+function setBlockSort(dir){ state.blockSortDir=dir; save(); render(); }
+function blockTallyText(y){
+  const ct={vas_pre:0,pinc:0,sports_inj:0,im_geri:0};
+  blocksForYear(y).forEach(b=>{ const m=blockMetaGet(y,b); BLOCK_COUNTERS.forEach(c=>ct[c.f]+=num(m[c.f])); });
+  return "Block tallies (year total): Vasectomy pre-clinic "+ct.vas_pre+" · PINC "+ct.pinc+" · Sports med injections "+ct.sports_inj+" · IM geriatrics clinic "+ct.im_geri;
+}
+
 function renderYear(y){
   const weeks=weeksForYear(y);
   const s=sumsOf(weeks);
@@ -693,81 +776,87 @@ function renderYear(y){
   const encGoal=(state.goals.visits["pgy"+y])||0;
   const projected=52 - s.zeroWeeks;
   const remLeave=52 - 40 - s.zeroWeeks;
-  const lw=lastWeek[y]||{};
-  const rows=weeks.map((w,i)=>`<tr data-id="${w.id}" data-idx="${i}">
-    <td class="drag" draggable="true" title="Drag to reorder">⠿</td>
-    <td><input class="bwcell" data-f="label" value="${esc(w.label)}" placeholder="1/1"></td>
-    <td><input data-f="comment" value="${esc(w.comment)}" placeholder="Rotation"></td>
-    <td class="num"><input data-f="half_days" value="${esc(w.half_days)}" inputmode="decimal"></td>
-    <td class="num"><input data-f="outpt_enc" value="${esc(w.outpt_enc)}" inputmode="numeric"></td>
-    <td class="num"><input data-f="geri_enc" value="${esc(w.geri_enc)}" inputmode="numeric"></td>
-    <td class="num"><input data-f="inpt_enc" value="${esc(w.inpt_enc)}" inputmode="numeric"></td>
-    <td class="num"><input data-f="er_enc" value="${esc(w.er_enc)}" inputmode="numeric"></td>
-    <td class="num"><input data-f="peds_enc" value="${esc(w.peds_enc)}" inputmode="numeric"></td>
-    <td class="num"><input data-f="peds_er_enc" value="${esc(w.peds_er_enc)}" inputmode="numeric"></td>
-    <td><button class="del" data-del title="Remove">×</button></td>
-  </tr>`).join("");
+  const blocks=blocksForYear(y);
+
+  const blockCards = blocks.length ? blocks.map(b=>{
+    const bw=weeksInBlock(y,b); const bs=sumsOf(bw); const m=blockMetaGet(y,b);
+    const rows=bw.map((w,i)=>`<tr data-id="${w.id}">
+      <td class="wk" data-label="Week">${i+1}</td>
+      <td data-label="Rotation"><input data-f="comment" value="${esc(w.comment)}" placeholder="Rotation"></td>
+      <td class="num" data-label="½-days"><input data-f="half_days" value="${esc(w.half_days)}" inputmode="decimal"></td>
+      <td class="num" data-label="FMC (<65)"><input data-f="outpt_enc" value="${esc(w.outpt_enc)}" inputmode="numeric"></td>
+      <td class="num" data-label="Older 65+"><input data-f="geri_enc" value="${esc(w.geri_enc)}" inputmode="numeric"></td>
+      <td class="num" data-label="Adult Inpt"><input data-f="inpt_enc" value="${esc(w.inpt_enc)}" inputmode="numeric"></td>
+      <td class="num" data-label="Adult ER"><input data-f="er_enc" value="${esc(w.er_enc)}" inputmode="numeric"></td>
+      <td class="num" data-label="Peds Inpt"><input data-f="peds_enc" value="${esc(w.peds_enc)}" inputmode="numeric"></td>
+      <td class="num" data-label="Peds ER"><input data-f="peds_er_enc" value="${esc(w.peds_er_enc)}" inputmode="numeric"></td>
+      <td data-label="" class="delcell"><button class="del" data-del title="Remove week">×</button></td>
+    </tr>`).join("");
+    const counters=BLOCK_COUNTERS.map(c=>`<label class="bcount">${esc(c.lbl)}
+      <input data-bk="${blockKey(y,b)}" data-bf="${c.f}" value="${esc(m[c.f])}" inputmode="numeric"></label>`).join("");
+    return `<section class="blockcard">
+      <div class="blockhead">
+        <div class="blocktitle">Block ${b}</div>
+        <div class="blockcounters">${counters}</div>
+      </div>
+      <div class="tablewrap"><table class="rtable">
+        <thead><tr><th class="wk">Week</th><th>Rotation</th><th>½-Days</th><th>FM Continuity Clinic Encounters<span class="thsub">Age &lt;65, do not count older adult pts</span></th><th>Older Adult Outpt<span class="thsub">Age 65+</span></th><th>Adult Inpt</th><th>Adult ER</th><th>Peds Inpt</th><th>Peds ER</th><th></th></tr></thead>
+        <tbody id="wtb_${b}">${rows||emptyRow(10)}</tbody>
+        <tfoot><tr>
+          <td class="rowtot" colspan="2">Block totals</td>
+          <td class="rowtot">${bs.halfDays}</td><td class="rowtot">${bs.outpt}</td><td class="rowtot">${bs.geri}</td>
+          <td class="rowtot">${bs.inpt}</td><td class="rowtot">${bs.er}</td><td class="rowtot">${bs.peds}</td><td class="rowtot">${bs.pedsER}</td><td></td>
+        </tr></tfoot>
+      </table></div>
+      <div class="blockfoot">
+        <button class="addbtn small addweek" data-block="${b}">+ Add week to Block ${b}</button>
+        <button class="delblock" data-delblock="${b}" title="Delete this block">Delete block</button>
+      </div>
+    </section>`;
+  }).join("") : `<p class="sub" style="margin:18px 0">No blocks yet — click <b>+ Add block</b> to start.</p>`;
+
   app().innerHTML=`
     <div class="h1">PGY-${y} · clinic &amp; encounters</div>
-    <p class="sub">One row per block/week. Hours = half-days × 4. Drag the handle to reorder, or sort by Block/Week.</p>
+    <p class="sub">Each block is a card below. Weeks number themselves automatically — no need to type labels. Hours = half-days × 4.</p>
     <div class="card"><h2>PGY-${y} progress</h2><div class="req">
       ${reqBar({lbl:"Clinic Continuity Weeks", actual:projected, required:40})}
       ${reqBar({lbl:"Remaining Leave-Eligible Weeks", actual:remLeave, info:true, unit:"weeks", tagtext:""})}
       ${reqBar({lbl:"Clinic Hours", sub:"half-days × 4", actual:s.hours, required:hoursGoal})}
       ${reqBar({lbl:"Clinic Encounters", sub:"peds and adults (<65) + older adults (65+)", actual:s.totalOutpt, required:encGoal})}
     </div></div>
-    <div class="addbar">
-      <div class="fld"><label>Block / week</label><input id="a_label" value="${esc(lw.label||"")}" placeholder="1/1" style="width:64px"></div>
-      <div class="fld"><label>Rotation</label><input id="a_comment" value="${esc(lw.comment||"")}" placeholder="Med, ICU, OB…"></div>
-      <div class="fld"><label>½-days</label><input id="a_hd" value="${esc(lw.hd||"")}" inputmode="decimal" style="width:60px"></div>
-      <div class="fld"><label>FMC Enc</label><input id="a_op" value="${esc(lw.op||"")}" inputmode="numeric" style="width:64px"></div>
-      <div class="fld"><label>Older 65+</label><input id="a_geri" value="${esc(lw.geri||"")}" inputmode="numeric" style="width:64px"></div>
-      <div class="fld"><label>Adult Inpt</label><input id="a_ip" value="${esc(lw.ip||"")}" inputmode="numeric" style="width:60px"></div>
-      <div class="fld"><label>Adult ER</label><input id="a_er" value="${esc(lw.er||"")}" inputmode="numeric" style="width:60px"></div>
-      <div class="fld"><label>Peds Inpt</label><input id="a_pe" value="${esc(lw.pe||"")}" inputmode="numeric" style="width:60px"></div>
-      <div class="fld"><label>Peds ER</label><input id="a_per" value="${esc(lw.per||"")}" inputmode="numeric" style="width:60px"></div>
-      <button class="addbtn" id="a_add">Add week</button>
+    <div class="blockbar">
+      <button class="addbtn" id="addblock">+ Add block</button>
+      <span class="sortrow">Sort blocks:
+        <button class="sortbtn ${state.blockSortDir==="asc"?"on":""}" id="s_asc">Ascending ↑</button>
+        <button class="sortbtn ${state.blockSortDir==="desc"?"on":""}" id="s_desc">Descending ↓</button>
+      </span>
     </div>
-    <div class="sortrow">Sort by Block/Week:
-      <button class="sortbtn" id="s_asc">Ascending ↑</button>
-      <button class="sortbtn" id="s_desc">Descending ↓</button>
-    </div>
-    <div class="tablewrap"><table>
-      <thead><tr><th></th><th>Block / Week</th><th>Rotation</th><th>½-Days</th><th>FM Continuity Clinic Encounters<span class="thsub">Age &lt;65, do not count older adult pts</span></th><th>Older Adult Outpt<span class="thsub">Age 65+</span></th><th>Adult Inpt</th><th>Adult ER</th><th>Peds Inpt</th><th>Peds ER</th><th></th></tr></thead>
-      <tbody id="tb">${rows||emptyRow(11)}</tbody>
-      <tfoot><tr>
-        <td class="rowtot" colspan="3">Totals</td>
-        <td class="rowtot">${s.halfDays}</td><td class="rowtot">${s.outpt}</td><td class="rowtot">${s.geri}</td>
-        <td class="rowtot">${s.inpt}</td><td class="rowtot">${s.er}</td><td class="rowtot">${s.peds}</td><td class="rowtot">${s.pedsER}</td><td></td>
-      </tr></tfoot>
-    </table></div>
-    <div class="foot"><span>${weeks.length} weeks logged · ${s.contWeeks} with clinic</span><span>${s.hours} clinic hours</span></div>`;
+    ${blockCards}
+    <div class="foot"><span>${weeks.length} weeks · ${blocks.length} block${blocks.length===1?"":"s"} · ${s.contWeeks} with clinic</span><span>${s.hours} clinic hours</span></div>
+    <div class="foot"><span id="btally">${blockTallyText(y)}</span></div>`;
 
-  bindTable("tb", state.weeks, ["half_days","outpt_enc","geri_enc","inpt_enc","er_enc","peds_enc","peds_er_enc"]);
-  document.getElementById("s_asc").onclick=()=>sortYear(y,"asc");
-  document.getElementById("s_desc").onclick=()=>sortYear(y,"desc");
-  // drag & drop reorder
-  const tb=document.getElementById("tb"); let dragFrom=null;
-  tb.querySelectorAll(".drag").forEach(h=>{
-    h.addEventListener("dragstart",e=>{ dragFrom=+h.closest("tr").dataset.idx; h.closest("tr").classList.add("dragging"); e.dataTransfer.effectAllowed="move"; });
-    h.addEventListener("dragend",()=>{ tb.querySelectorAll("tr").forEach(t=>t.classList.remove("dragging","dropinto")); });
+  blocks.forEach(b=> bindTable("wtb_"+b, state.weeks, ["half_days","outpt_enc","geri_enc","inpt_enc","er_enc","peds_enc","peds_er_enc"]));
+  app().querySelectorAll("[data-bk]").forEach(i=> i.onchange=e=>{
+    const k=e.target.dataset.bk, f=e.target.dataset.bf, i2=k.indexOf("-");
+    ensureBlockMeta(num(k.slice(0,i2)), num(k.slice(i2+1)))[f]=num(e.target.value); save();
+    const bt=document.getElementById("btally"); if(bt) bt.textContent=blockTallyText(y);
   });
-  tb.querySelectorAll("tr").forEach(tr=>{
-    tr.addEventListener("dragover",e=>{ e.preventDefault(); e.dataTransfer.dropEffect="move"; tr.classList.add("dropinto"); });
-    tr.addEventListener("dragleave",()=>tr.classList.remove("dropinto"));
-    tr.addEventListener("drop",e=>{ e.preventDefault(); const to=+tr.dataset.idx; if(dragFrom==null||dragFrom===to) return;
-      const yw=weeksForYear(y); const [m]=yw.splice(dragFrom,1); yw.splice(to,0,m); setYearOrder(y,yw); save(); render(); });
+  app().querySelectorAll(".addweek").forEach(btn=> btn.onclick=()=>{
+    const b=num(btn.dataset.block);
+    state.weeks.push({id:uid(state.weeks),pgy:y,block:b,label:"",comment:"",half_days:0,
+      outpt_enc:0,geri_enc:0,inpt_enc:0,er_enc:0,peds_enc:0,peds_er_enc:0});
+    save(); render(); toast("Week added to Block "+b);
   });
-  document.getElementById("a_add").onclick=()=>{
-    const g=id=>val(id);
-    const label=g("a_label"); if(!label && !g("a_hd") && !g("a_op")) return;
-    state.weeks.push({id:uid(state.weeks),pgy:y,label,comment:g("a_comment"),
-      half_days:num(g("a_hd")),outpt_enc:num(g("a_op")),geri_enc:num(g("a_geri")),
-      inpt_enc:num(g("a_ip")),er_enc:num(g("a_er")),peds_enc:num(g("a_pe")),peds_er_enc:num(g("a_per"))});
-    lastWeek[y]={label:g("a_label"), comment:g("a_comment"), hd:g("a_hd"), op:g("a_op"),
-      geri:g("a_geri"), ip:g("a_ip"), er:g("a_er"), pe:g("a_pe"), per:g("a_per")};
-    save(); render(); toast("Week added — fields kept");
-  };
+  document.getElementById("addblock").onclick=()=>{ const b=nextBlock(y); ensureBlockMeta(y,b); save(); render(); toast("Block "+b+" added"); };
+  app().querySelectorAll(".delblock").forEach(btn=> btn.onclick=()=>{
+    const b=num(btn.dataset.delblock); const cnt=weeksInBlock(y,b).length;
+    if(cnt>0 && !confirm("Delete Block "+b+" and its "+cnt+" week"+(cnt===1?"":"s")+"? This cannot be undone.")) return;
+    state.weeks=state.weeks.filter(w=> !(num(w.pgy)===y && blockOf(w)===b));
+    delete state.blockMeta[blockKey(y,b)];
+    save(); render(); toast("Block "+b+" deleted");
+  });
+  document.getElementById("s_asc").onclick=()=>setBlockSort("asc");
+  document.getElementById("s_desc").onclick=()=>setBlockSort("desc");
 }
 
 /* ---- Procedures ---- */
@@ -776,10 +865,10 @@ function renderProcedures(){
     `<optgroup label="${esc(g)}">${arr.map(t=>`<option>${esc(t)}</option>`).join("")}</optgroup>`).join("");
   const sorted=[...state.procedures].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const rows=sorted.map(p=>`<tr data-id="${p.id}">
-    <td><select data-f="type">${selOpts(p.type)}</select></td>
-    <td class="date"><input data-f="date" type="date" value="${esc(p.date)}"></td>
-    <td><input data-f="note" value="${esc(p.note)}" placeholder="indication / detail"></td>
-    <td><button class="del" data-del>×</button></td>
+    <td data-label="Type"><select data-f="type">${selOpts(p.type)}</select></td>
+    <td class="date" data-label="Date"><input data-f="date" type="date" value="${esc(p.date)}"></td>
+    <td data-label="Note"><input data-f="note" value="${esc(p.note)}" placeholder="indication / detail"></td>
+    <td data-label="" class="delcell"><button class="del" data-del>×</button></td>
   </tr>`).join("");
   app().innerHTML=`
     <div class="h1">Procedures</div>
@@ -790,7 +879,7 @@ function renderProcedures(){
       <div class="fld" style="flex:1;min-width:160px"><label>Note</label><input id="a_note" value="${esc(lastProc?lastProc.note:"")}" placeholder="indication / detail"></div>
       <button class="addbtn" id="a_add">Log procedure</button>
     </div>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="rtable">
       <thead><tr><th style="width:34%">Type</th><th style="width:130px">Date</th><th>Note</th><th></th></tr></thead>
       <tbody id="tb">${rows||emptyRow(4)}</tbody>
     </table></div>
@@ -813,11 +902,11 @@ function selOpts(sel){
 function renderDeliveries(){
   const sorted=[...state.deliveries].sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const rows=sorted.map(d=>`<tr data-id="${d.id}">
-    <td><select data-f="type">${DELIVERY_TYPES.map(t=>`<option ${t===d.type?"selected":""}>${esc(t)}</option>`).join("")}</select></td>
-    <td class="date"><input data-f="date" type="date" value="${esc(d.date)}"></td>
-    <td style="text-align:center"><input data-f="continuity" type="checkbox" ${d.continuity?"checked":""}></td>
-    <td><input data-f="note" value="${esc(d.note)}" placeholder="SVD, VAVD, shoulder…"></td>
-    <td><button class="del" data-del>×</button></td>
+    <td data-label="Type"><select data-f="type">${DELIVERY_TYPES.map(t=>`<option ${t===d.type?"selected":""}>${esc(t)}</option>`).join("")}</select></td>
+    <td class="date" data-label="Date"><input data-f="date" type="date" value="${esc(d.date)}"></td>
+    <td data-label="Continuity" style="text-align:center"><input data-f="continuity" type="checkbox" ${d.continuity?"checked":""}></td>
+    <td data-label="Note"><input data-f="note" value="${esc(d.note)}" placeholder="SVD, VAVD, shoulder…"></td>
+    <td data-label="" class="delcell"><button class="del" data-del>×</button></td>
   </tr>`).join("");
   app().innerHTML=`
     <div class="h1">Deliveries</div>
@@ -835,7 +924,7 @@ function renderDeliveries(){
       <div class="fld" style="flex:1;min-width:140px"><label>Note</label><input id="a_note" value="${esc(lastDelivery?lastDelivery.note:"")}" placeholder="SVD, VAVD…"></div>
       <button class="addbtn" id="a_add">Log delivery</button>
     </div>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="rtable">
       <thead><tr><th style="width:38%">Type</th><th style="width:130px">Date</th><th style="width:90px">Continuity</th><th>Note</th><th></th></tr></thead>
       <tbody id="tb">${rows||emptyRow(5)}</tbody>
     </table></div>
@@ -881,20 +970,20 @@ function renderResearch(){
   const catOptions=sel=>RESEARCH_CATEGORIES.map(c=>
     `<option value="${esc(c.label)}" ${c.label===sel?"selected":""} data-pts="${c.points}">${esc(c.label)} — ${c.points} pt${c.points>1?"s":""}</option>`).join("");
   const rows=state.research.map(r=>`<tr data-id="${r.id}">
-    <td><input data-f="description" value="${esc(r.description)}" placeholder="What you did"></td>
-    <td><select data-f="category">${catOptions(r.category)}</select></td>
-    <td class="num" style="width:60px"><span class="mono">${r.points}</span></td>
-    <td><button class="del" data-del>×</button></td>
+    <td data-label="Activity"><input data-f="description" value="${esc(r.description)}" placeholder="What you did"></td>
+    <td data-label="Category"><select data-f="category">${catOptions(r.category)}</select></td>
+    <td class="num" data-label="Points" style="width:60px"><span class="mono">${r.points}</span></td>
+    <td data-label="" class="delcell"><button class="del" data-del>×</button></td>
   </tr>`).join("");
   const ref=RESEARCH_CATEGORIES.map(c=>`<div class="cert"><span>${esc(c.label)}</span>
     <span class="mono">${c.points} pt${c.points>1?"s":""}</span></div>`).join("");
   const qsel=(cur,opts)=>opts.map(o=>`<option ${o===cur?"selected":""}>${o}</option>`).join("");
   const qrows=state.qipi.map(q=>`<tr data-id="${q.id}">
-    <td><input data-f="title" value="${esc(q.title)}" placeholder="Project title"></td>
-    <td><select data-f="type">${qsel(q.type,["QI","PI"])}</select></td>
-    <td><select data-f="status">${qsel(q.status,["Planning","In progress","Complete"])}</select></td>
-    <td><input data-f="note" value="${esc(q.note)}" placeholder="your role or detail"></td>
-    <td><button class="del" data-del>×</button></td>
+    <td data-label="Project"><input data-f="title" value="${esc(q.title)}" placeholder="Project title"></td>
+    <td data-label="Type"><select data-f="type">${qsel(q.type,["QI","PI"])}</select></td>
+    <td data-label="Status"><select data-f="status">${qsel(q.status,["Planning","In progress","Complete"])}</select></td>
+    <td data-label="Role / note"><input data-f="note" value="${esc(q.note)}" placeholder="your role or detail"></td>
+    <td data-label="" class="delcell"><button class="del" data-del>×</button></td>
   </tr>`).join("");
   app().innerHTML=`
     <div class="h1">Research / QI / PI</div>
@@ -909,7 +998,7 @@ function renderResearch(){
       <div class="fld" style="flex:2;min-width:240px"><label>Category</label><select id="a_cat">${catOptions(lastResearch?lastResearch.cat:undefined)}</select></div>
       <button class="addbtn" id="a_add">Log activity</button>
     </div>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="rtable">
       <thead><tr><th>Activity</th><th>Category</th><th>Pts</th><th></th></tr></thead>
       <tbody id="tb">${rows||emptyRow(4)}</tbody>
     </table></div></div>
@@ -922,7 +1011,7 @@ function renderResearch(){
       <div class="fld" style="flex:1;min-width:160px"><label>Role / note</label><input id="q_note" value="${esc(lastQipi?lastQipi.note:"")}" placeholder="your role or detail"></div>
       <button class="addbtn" id="q_add">Add project</button>
     </div>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="rtable">
       <thead><tr><th>Project</th><th style="width:80px">Type</th><th style="width:130px">Status</th><th>Role / note</th><th></th></tr></thead>
       <tbody id="qtb">${qrows||emptyRow(5)}</tbody>
     </table></div></div>
@@ -1010,10 +1099,20 @@ function buildWorkbook(){
   state.procedureTargets.forEach(t=>sum.push([t.name,t.required,procCount(t.name),t.required-procCount(t.name)]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sum), "Summary");
 
-  const enc=[["PGY","Block / Week","Rotation","Half-Days","FM Continuity Clinic Encounters (age <65)","Older Adult Outpt (age 65+)","Adult Inpt","Adult ER","Peds Inpt","Peds ER"]];
-  [...state.weeks].sort((a,b)=>num(a.pgy)-num(b.pgy)).forEach(w=>enc.push([w.pgy,w.label,w.comment,num(w.half_days),num(w.outpt_enc),num(w.geri_enc),num(w.inpt_enc),num(w.er_enc),num(w.peds_enc),num(w.peds_er_enc)]));
-  enc.push(["","TOTAL","",s.halfDays,s.outpt,s.geri,s.inpt,s.er,s.peds,s.pedsER]);
+  const enc=[["PGY","Block","Week","Rotation","Half-Days","FM Continuity Clinic Encounters (age <65)","Older Adult Outpt (age 65+)","Adult Inpt","Adult ER","Peds Inpt","Peds ER"]];
+  [1,2,3].forEach(py=>{
+    blocksForYear(py,true).forEach(b=>{
+      weeksInBlock(py,b).forEach((w,i)=>enc.push([py,b,i+1,w.comment,num(w.half_days),num(w.outpt_enc),num(w.geri_enc),num(w.inpt_enc),num(w.er_enc),num(w.peds_enc),num(w.peds_er_enc)]));
+    });
+  });
+  enc.push(["","","","TOTAL",s.halfDays,s.outpt,s.geri,s.inpt,s.er,s.peds,s.pedsER]);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(enc), "Clinic & Encounters");
+
+  const bc=[["PGY","Block","Vasectomy Pre-Clinic","PINC","Sports Med Injections","IM Geriatrics Clinic"]];
+  [1,2,3].forEach(py=>{
+    blocksForYear(py,true).forEach(b=>{ const m=blockMetaGet(py,b); bc.push([py,b,num(m.vas_pre),num(m.pinc),num(m.sports_inj),num(m.im_geri)]); });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bc), "Block Counters");
 
   const pr=[["Type","Date","Note"]];
   [...state.procedures].sort((a,b)=>(a.date||"").localeCompare(b.date||"")).forEach(p=>pr.push([p.type,fmtDate(p.date),p.note]));
@@ -1107,6 +1206,7 @@ document.getElementById("btnSave").onclick=saveFile;
 document.getElementById("btnOpen").onclick=openFile;
 document.getElementById("btnExport").onclick=()=>{ downloadBytes(wbBytes(),"Residency_Logbook.xlsx"); toast("Exported"); };
 document.getElementById("who").textContent=state.profile.name;
+(function(){ const v=document.getElementById("verTag"); if(v) v.textContent="v"+APP_VERSION+" · updated "+APP_UPDATED; })();
 renderFileChip(); render();
 </script>
 <script>

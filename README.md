@@ -113,6 +113,21 @@ changes, bug fixes.
      (it will replace the old one) → **Commit changes**.
 6. Wait about **1 minute**. Done.
 
+### Bump the version number each time you publish a change
+
+The app shows a version and date in the top-left header (e.g. "v1.1 · updated
+December 6, 2026"). When you publish a change, update it so users can tell they're on the
+new version:
+
+- Near the **top of `index.html`** there are two lines:
+  `const APP_VERSION = "1.1";` and `const APP_UPDATED = "December 6, 2026";`
+- Increase the version (e.g. `"1.2"`) and set the date to today, then commit.
+- If Claude made the change for you, just ask it to "bump the version and date" and it
+  will do it in the file.
+
+Also write a clear **commit message** describing what changed — that message log is your
+permanent, readable history of every version (see "Backups" below).
+
 ---
 
 ## 7. If the website ever stops working

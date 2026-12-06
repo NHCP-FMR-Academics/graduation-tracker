@@ -26,7 +26,8 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{font-family:var(--sans);color:var(--ink);background:var(--paper);font-size:15px;line-height:1.45}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);font-size:15px;line-height:1.45;overflow-x:clip}
+img,input,select,textarea{max-width:100%}
 button{font-family:inherit;cursor:pointer}
 input,select{font-family:inherit;font-size:14px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -121,17 +122,20 @@ tr.dropinto td{border-top:2px solid var(--brass)}
 th.wk,td.wk{width:48px;text-align:center}
 td.wk{font-weight:700;color:var(--ink-soft)}
 .cntin{width:46px;border:1px solid var(--line);border-radius:6px;padding:3px 5px;font-size:13px;text-align:center;vertical-align:middle}
-.iterow{display:grid;grid-template-columns:70px 1fr 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.iterow{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .iterow:last-child{border-bottom:none}
 .iterow .itey{font-weight:700;color:var(--ink);font-size:13px}
-.iterow input{border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:14px}
+.iterow input{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:14px}
+.cert{gap:10px}
+.cert span{min-width:0;overflow-wrap:anywhere}
+.cert input{min-width:0}
 .exp-ok{background:#e6f5ec !important;border-color:#9fd3b4 !important}
 .exp-bad{background:#fbe6e6 !important;border-color:#e0a1a1 !important}
 .chip-ok{background:#e6f5ec;border:1px solid #9fd3b4;border-radius:4px;padding:0 5px;color:#2e7d5b;font-weight:600}
 .chip-bad{background:#fbe6e6;border:1px solid #e0a1a1;border-radius:4px;padding:0 5px;color:#b0433a;font-weight:600}
 .cmuted{color:var(--muted);font-size:11.5px}
 .cnt{display:inline-block;background:var(--panel,#eef1f5);color:var(--ink-soft);border-radius:20px;font-size:12px;font-weight:600;padding:1px 9px;margin-left:6px;vertical-align:middle}
-.twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:760px){.twocol{grid-template-columns:1fr}}
 .bwcell{width:56px;text-align:center}
 .module{position:relative}
@@ -145,7 +149,9 @@ td.wk{font-weight:700;color:var(--ink-soft)}
 .rotchk input{width:15px;height:15px;margin:0;cursor:pointer;accent-color:var(--met)}
 
 /* stat strip */
-.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat-card{min-width:0}
+.stat-card .x,.stat-card .n{overflow-wrap:anywhere}
 .stat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
 .stat-card .n{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:-.02em}
 .stat-card .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
@@ -181,10 +187,10 @@ td.date input{font-family:var(--mono)}
   font-family:var(--mono);font-size:12px;color:var(--muted)}
 
 /* profile grid */
-.pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 20px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
 .pfield{display:flex;flex-direction:column;gap:4px}
 .pfield label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.pfield input{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.pfield input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
 .cert{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-soft);font-size:13.5px}
 .cert .mono{font-size:13px}
 
@@ -209,17 +215,24 @@ td.date input{font-family:var(--mono)}
   .nav{position:static;flex:none;width:100%;display:flex;gap:6px;overflow-x:auto;padding:10px 0;-webkit-overflow-scrolling:touch}
   .nav button{width:auto;white-space:nowrap;padding:8px 12px;flex:0 0 auto}
   .main{padding:12px 0 90px}
-  .strip{grid-template-columns:repeat(2,1fr);gap:8px}
-  .reqrow{grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline}
-  .reqrow .lbl{grid-column:1 / -1}
-  .reqrow .track{grid-column:1}
-  .reqrow .stat{grid-column:2;text-align:right;justify-self:end}
-  .pgrid{grid-template-columns:1fr}
-  .addbar{gap:8px 10px}
-  .addbar .fld{flex:1 1 auto}
+  .strip{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  /* requirement rows: flex so the stat can shrink + wrap instead of overflowing */
+  .reqrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .reqrow .lbl{flex:1 1 100%}
+  .reqrow .track{flex:1 1 120px;min-width:0}
+  .reqrow .stat{flex:0 1 auto;min-width:0;white-space:normal;display:flex;flex-wrap:wrap;
+    justify-content:flex-end;align-items:center;gap:3px 6px;text-align:right}
+  .reqrow.reqhead .lbl{flex:1 1 100%}
+  .pgrid{grid-template-columns:minmax(0,1fr)}
+  .addbar{gap:8px 10px;width:100%}
+  /* stack add-fields full width on phones; override inline flex/min-width so a long
+     <select> option can never force the page wider than the screen */
+  .addbar .fld{flex:1 1 100%!important;min-width:0!important;max-width:100%}
+  .addbar input,.addbar select{width:100%;min-width:0}
   /* 16px inputs prevent iOS auto-zoom on focus */
   .addbar input,.addbar select,td input,td select{font-size:16px}
-  td input,td select{min-width:52px}
+  td input,td select{min-width:0}
+  select{max-width:100%}
   .tablewrap{-webkit-overflow-scrolling:touch}
 }
 /* ---- phones: reflow data tables into stacked cards ---- */
@@ -236,7 +249,7 @@ td.date input{font-family:var(--mono)}
   .rtable td[data-label=""]::before,.rtable td:not([data-label])::before{content:none}
   .rtable td:not([data-label]){justify-content:center;color:var(--muted)}
   .rtable td.delcell{justify-content:flex-end;padding:6px 10px}
-  .rtable td input,.rtable td select{flex:1;border:1px solid var(--line);background:#fff;text-align:left}
+  .rtable td input,.rtable td select{flex:1;min-width:0;border:1px solid var(--line);background:#fff;text-align:left}
   .rtable td.num input{text-align:right}
   .rtable td.wk{background:var(--ink);color:#fff;font-weight:700;padding:8px 12px}
   .rtable td.wk::before{color:#cdd6e4}

@@ -442,10 +442,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
-const APP_VERSION = "2.0";
-const APP_UPDATED = "December 8, 2026";
+const APP_VERSION = "2.1";
+const APP_UPDATED = "December 9, 2026";
 const BLOCK_COUNTERS = [
-  {f:"newborn",   lbl:"Newborn"},
+  {f:"newborn",   lbl:"Newborn clinic"},
   {f:"pnr",       lbl:"PNR"},
   {f:"colpo",     lbl:"Colpo clinic"},
   {f:"vas_pre",   lbl:"Vas Pre"},
@@ -624,7 +624,7 @@ function requirements(){
   const T=(lbl,sub)=>({lbl,sub,toggleOnly:true});
   return [
     {lbl:"Outpatient Clinic Hours", sub:"half-days × 4", actual:s.hours, required:state.goals.hours.total},
-    {lbl:"Total Outpt Encounters", sub:"FM continuity clinic", actual:s.outpt, required:state.goals.visits.total},
+    {lbl:"Total Outpt Encounters", sub:"peds and adults (<65) + older adults (65+) + newborn/procedure/fm sports clinics", actual:clinicTotal(s), required:state.goals.visits.total},
     {lbl:"Adult Inpt", sub:"6 months and 750 encounters (Inpatient R1a, Inpatient R1b, Inpatient R2a, Inpatient R2b, Inpatient R3, NMCSD ICU, UCSD)", actual:s.inpt, required:req["Adult Inpatient"]},
     {lbl:"Adult ER", sub:"1 month or 125 encounters (NHCP ED, Palomar)", actual:s.er, required:req["Adult ER Patients"], rotation:true},
     {lbl:"Older Adult Outpt", sub:"1 month and 125 encounters (Geriatrics)", actual:s.geri, required:req["Geriatrics"]},
@@ -728,7 +728,7 @@ function renderDashboard(){
   const y1=yr(1),y2=yr(2),y3=yr(3);
   const strip=[
     {n:s.hours, k:"Clinic hours", x:`PGY1 ${y1.hours} · PGY2 ${y2.hours} · PGY3 ${y3.hours}`},
-    {n:s.totalOutpt, k:"Outpt encounters", x:`PGY1 ${y1.totalOutpt} · PGY2 ${y2.totalOutpt} · PGY3 ${y3.totalOutpt}`},
+    {n:clinicTotal(s), k:"Outpt encounters", x:`PGY1 ${clinicTotal(y1,1)} · PGY2 ${clinicTotal(y2,2)} · PGY3 ${clinicTotal(y3,3)}`},
     {n:state.deliveries.length, k:"Deliveries", x:`${deliveryCount("Vaginal")} vaginal · ${deliveryCount("C-section (first assist)")} c-section`},
     {n:state.procedures.length, k:"Procedures logged", x:`across ${new Set(state.procedures.map(p=>p.type)).size} types`},
   ];
@@ -861,6 +861,14 @@ function blockTallyText(y){
   blocksForYear(y).forEach(b=>{ const m=blockMetaGet(y,b); BLOCK_COUNTERS.forEach(c=>ct[c.f]+=num(m[c.f])); });
   return "Block clinic tallies (year total): "+BLOCK_COUNTERS.map(c=>c.lbl+" "+ct[c.f]).join(" · ");
 }
+// Total of all per-block clinic tallies. Pass a PGY year for that year only; omit for all years.
+function blockClinicTotal(y){
+  let t=0; const years=(y!=null)?[y]:[1,2,3];
+  years.forEach(yr=>blocksForYear(yr).forEach(b=>{ const m=blockMetaGet(yr,b); BLOCK_COUNTERS.forEach(c=>t+=num(m[c.f])); }));
+  return t;
+}
+// Combined clinic-encounter total: continuity (<65) + older adults (65+) + all block clinics.
+function clinicTotal(yearSums, y){ return yearSums.totalOutpt + blockClinicTotal(y); }
 
 function renderYear(y){
   const weeks=weeksForYear(y);
@@ -915,7 +923,7 @@ function renderYear(y){
       ${reqBar({lbl:"Clinic Continuity Weeks", actual:projected, required:40})}
       ${reqBar({lbl:"Remaining Leave-Eligible Weeks", actual:remLeave, info:true, unit:"weeks", tagtext:""})}
       ${reqBar({lbl:"Clinic Hours", sub:"half-days × 4", actual:s.hours, required:hoursGoal})}
-      ${reqBar({lbl:"Clinic Encounters", sub:"peds and adults (<65) + older adults (65+)", actual:s.totalOutpt, required:encGoal})}
+      ${reqBar({lbl:"Clinic Encounters", sub:"peds and adults (<65) + older adults (65+) + newborn/procedure/fm sports clinics", actual:clinicTotal(s,y), required:encGoal})}
     </div></div>
     <div class="blockbar">
       <button class="addbtn" id="addblock">+ Add block</button>

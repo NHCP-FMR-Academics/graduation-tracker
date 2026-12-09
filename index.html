@@ -114,11 +114,11 @@ tr.dropinto td{border-top:2px solid var(--brass)}
 .ver{font-size:10px;color:#9fb0c9;letter-spacing:.02em;margin-top:1px}
 .blockbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 16px}
 .blockcard{border:1.5px solid var(--line);border-radius:12px;padding:14px 14px 12px;margin:0 0 16px;background:#fff;box-shadow:0 1px 2px rgba(21,36,59,.04)}
-.blockhead{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.blockhead{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px}
 .blocktitle{font-weight:800;font-size:16px;color:var(--ink);letter-spacing:.01em}
-.blockcounters{display:flex;gap:10px;flex-wrap:wrap}
-.bcount{display:flex;flex-direction:column;gap:3px;font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;max-width:92px;line-height:1.25}
-.bcount input{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 7px;font-size:15px;text-align:center}
+.blockcounters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 10px;width:100%}
+.bcount{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;line-height:1.2;min-width:0}
+.bcount input{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:6px 7px;font-size:15px;text-align:center}
 .blockfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 .addbtn.small{padding:7px 12px;font-size:13px}
 .delblock{background:none;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer}
@@ -440,18 +440,18 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
-const APP_VERSION = "1.3";
+const APP_VERSION = "1.4";
 const APP_UPDATED = "December 8, 2026";
 const BLOCK_COUNTERS = [
-  {f:"newborn",   lbl:"Newborn clinic"},
+  {f:"newborn",   lbl:"Newborn"},
   {f:"pnr",       lbl:"PNR"},
-  {f:"colpo",     lbl:"Colposcopy clinic"},
-  {f:"vas_pre",   lbl:"Vasectomy pre-clinic"},
-  {f:"vas",       lbl:"Vasectomy clinic"},
+  {f:"colpo",     lbl:"Colpo clinic"},
+  {f:"vas_pre",   lbl:"Vas Pre"},
+  {f:"vas",       lbl:"Vas"},
   {f:"minors",    lbl:"Minors"},
   {f:"fm_inj",    lbl:"FM injection"},
   {f:"fm_sports", lbl:"FM sports"},
-  {f:"im_geri",   lbl:"IM geriatrics clinic"},
+  {f:"im_geri",   lbl:"IM Geri Clinic"},
   {f:"pinc",      lbl:"PINC"},
 ];
 function emptyBlockMeta(){ const o={}; BLOCK_COUNTERS.forEach(c=>o[c.f]=0); return o; }
@@ -1224,61 +1224,51 @@ function buildWorkbook(){
 }
 function wbBytes(){ return XLSX.write(buildWorkbook(), {bookType:"xlsx", type:"array"}); }
 
-async function saveFile(){
-  try{
-    const bytes=wbBytes();
-    if(fileHandle){
-      const w=await fileHandle.createWritable(); await w.write(bytes); await w.close();
-      toast("Saved to "+fileHandle.name); renderFileChip(); return;
-    }
-    if(window.showSaveFilePicker){
-      fileHandle=await window.showSaveFilePicker({suggestedName:"Residency_Logbook.xlsx",
-        types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]});
-      const w=await fileHandle.createWritable(); await w.write(bytes); await w.close();
-      toast("Saved to "+fileHandle.name); renderFileChip(); return;
-    }
-    // mobile / browsers without the File System Access API: can't overwrite a file in
-    // place, so offer a named "Save a copy" (reuse the name to replace, change it for a new file)
-    let def; try{ def=localStorage.getItem("rlb_savename"); }catch(e){}
-    def = def || ("Residency_Logbook_"+today()+".xlsx");
-    let name = window.prompt ? window.prompt("Save a copy as — keep the same name to replace it, or change it to keep a separate file:", def) : def;
-    if(name===null){ toast("Save canceled"); return; }
-    name=(name||"").trim()||def; if(!/\.xlsx$/i.test(name)) name+=".xlsx";
-    try{ localStorage.setItem("rlb_savename",name); }catch(e){}
-    downloadBytes(bytes,name); toast("Saved a copy: "+name+" — your data is also auto-saved on this device");
-  }catch(e){ if(e.name!=="AbortError") toast("Save canceled"); }
-}
+function savedName(){ let n; try{ n=localStorage.getItem("rlb_savename"); }catch(e){} return n || ("Residency_Logbook_"+today()+".xlsx"); }
 function downloadBytes(bytes,name){
-  const blob=new Blob([bytes],{type:"application/octet-stream"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  const blob=new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=name; a.rel="noopener";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+// Save = download a named .xlsx (reliable on every browser/OS). Data also auto-saves to
+// this device on every edit; the file is a portable backup / what you share with faculty.
+function saveFile(){
+  let bytes; try{ bytes=wbBytes(); }catch(e){ toast("Couldn't build the workbook"); return; }
+  const def=savedName();
+  let name = (typeof window.prompt==="function")
+    ? window.prompt("Save your data as an Excel file.\nKeep the same name to replace the previous file, or rename it to keep a separate copy:", def)
+    : def;
+  if(name===null){ toast("Save canceled"); return; }   // user chose Cancel
+  name=(name||"").trim()||def; if(!/\.xlsx$/i.test(name)) name+=".xlsx";
+  try{ localStorage.setItem("rlb_savename",name); }catch(e){}
+  try{ downloadBytes(bytes,name); }catch(e){ toast("Save failed — try Export instead"); return; }
+  toast("Saved: "+name);
 }
 async function openFile(){
   try{
-    let file;
-    if(window.showOpenFilePicker){
-      [fileHandle]=await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"]}}]});
-      file=await fileHandle.getFile();
-    }else{
-      file=await pickFile();
-    }
+    const file=await pickFile();
+    if(!file){ return; }
     const buf=await file.arrayBuffer();
     const wb=XLSX.read(buf,{type:"array"});
     if(!wb.SheetNames.includes("_data")) return toast("Not a logbook file (no saved data)");
     const aoa=XLSX.utils.sheet_to_json(wb.Sheets["_data"],{header:1});
     state=migrate(JSON.parse(aoa[1][0]));
     save(); render(); renderFileChip(); toast("Loaded "+file.name);
-  }catch(e){ if(e.name!=="AbortError") toast("Could not open file"); }
+  }catch(e){ toast("Could not open file"); }
 }
-function pickFile(){ return new Promise((res,rej)=>{
-  const i=document.createElement("input"); i.type="file"; i.accept=".xlsx";
-  i.onchange=()=>i.files[0]?res(i.files[0]):rej(new Error("none")); i.click();
+function pickFile(){ return new Promise((res)=>{
+  const i=document.createElement("input"); i.type="file";
+  i.accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  i.style.display="none"; document.body.appendChild(i);
+  i.onchange=()=>{ const f=i.files&&i.files[0]; i.remove(); res(f||null); };
+  i.click();
 });}
 
 function renderFileChip(){
-  const c=document.getElementById("filechip");
-  if(fileHandle){ c.classList.add("live"); c.querySelector(".fname").textContent=fileHandle.name; }
-  else { c.classList.remove("live"); c.querySelector(".fname").textContent="working copy (browser)"; }
+  const c=document.getElementById("filechip"); if(!c) return;
+  c.classList.remove("live"); c.querySelector(".fname").textContent="working copy (browser)";
 }
 
 /* ---------- boot ---------- */

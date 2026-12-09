@@ -93,6 +93,8 @@ body{min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
 .tag.met{color:var(--met);background:var(--met-bg)}
 .tag.pcat{color:#5a3ca0;background:#ece4fb}
 .pcatlab{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+.pcatneed{width:34px;border:1px solid var(--line);border-radius:5px;padding:1px 3px;font-size:11px;text-align:center;color:var(--ink);background:#fff}
+.pcatneed:focus{outline:none;border-color:var(--purple,#6d49b8)}
 .legend{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:middle;margin:0 3px 0 6px}
 .legend.met{background:var(--met)} .legend.pcat{background:#6d49b8}
 .tag.close{color:var(--close);background:var(--close-bg)}
@@ -440,7 +442,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.8";
 const APP_UPDATED = "December 8, 2026";
 const BLOCK_COUNTERS = [
   {f:"newborn",   lbl:"Newborn"},
@@ -697,9 +699,12 @@ function reqBar(r){
     const tag=both?`<span class="tag met">complete</span>`
       :one?`<span class="tag pcat">${countMet?"count met":"PCAT met"}</span>`
       :`<span class="tag ${cls}">${r.required-r.actual} to go</span>`;
+    const needCtl = (r.remove!=null)
+      ? `PCAT ${have}/<input class="pcatneed mono" data-ptpd="${r.remove}" value="${need}" inputmode="numeric" title="Required PCATs — edit to change">`
+      : `PCAT ${have}/${need}`;
     row = `<div class="reqrow">${lbl}
       <div class="track"><div class="fill ${cls}" style="width:${pct}%"></div><span class="pct">${pct}%</span></div>
-      <div class="stat"><b>${r.actual}</b> / ${r.required} <span class="pcatlab">PCAT ${have}/${need}</span> ${tag}${rm}</div></div>`;
+      <div class="stat"><b>${r.actual}</b> / ${r.required} <span class="pcatlab">${needCtl}</span> ${tag}${rm}</div></div>`;
   } else if(r.required==null){
     row = `<div class="reqrow">${lbl}<div class="track" style="background:#f3f5f8"></div>
       <div class="stat"><b>${r.actual}</b> &nbsp;<span class="tag tmuted">subtotal</span></div></div>`;
@@ -795,6 +800,11 @@ function renderDashboard(){
   app().querySelectorAll("[data-rmtarget]").forEach(b=>b.onclick=()=>{
     state.procedureTargets.splice(+b.dataset.rmtarget,1); save(); render(); toast("Removed from dashboard");
   });
+  app().querySelectorAll("[data-ptpd]").forEach(i=>i.onchange=e=>{
+    const t=state.procedureTargets[+e.target.dataset.ptpd]; if(!t) return;
+    t.pcatRequired=num(e.target.value); save(); render();
+    toast(t.name+": "+(num(t.pcatRequired)||2)+" PCAT"+((num(t.pcatRequired)||2)===1?"":"s")+" required");
+  });
   app().querySelectorAll("[data-rot]").forEach(c=>c.onchange=()=>{
     state.rotationDone[c.dataset.rot]=c.checked; save(); render();
     toast(c.checked?"Marked complete":"Completion cleared");
@@ -833,7 +843,16 @@ function blockKey(y,b){ return y+"-"+b; }
 function blockMetaGet(y,b){ return Object.assign(emptyBlockMeta(), state.blockMeta[blockKey(y,b)]||{}); }
 function ensureBlockMeta(y,b){ const k=blockKey(y,b); if(!state.blockMeta[k]) state.blockMeta[k]=emptyBlockMeta(); return state.blockMeta[k]; }
 function blockOf(w){ return num(w.block)||1; }
-function weeksInBlock(y,b){ return weeksForYear(y).filter(w=>blockOf(w)===b); }
+// Week number parsed from a legacy "block/week" label (e.g. "1/4" -> 4); Infinity if none.
+function weekNo(w){ const n=parseBW(w.label)[1]; return Number.isFinite(n)?n:Infinity; }
+// Weeks of a block, displayed in natural order: by legacy week number ascending, then by
+// entry order. Older files stored weeks newest-first, which otherwise reversed their numbering.
+function weeksInBlock(y,b){
+  return weeksForYear(y).filter(w=>blockOf(w)===b)
+    .map((w,i)=>[w,i])
+    .sort((A,B)=>(weekNo(A[0])-weekNo(B[0]))||(A[1]-B[1]))
+    .map(x=>x[0]);
+}
 function blocksForYear(y, asc){
   const set=new Set();
   weeksForYear(y).forEach(w=>set.add(blockOf(w)));
@@ -1237,16 +1256,29 @@ function buildWorkbook(){
   p.certifications.forEach(c=>pf.push([c.name,fmtDate(c.exp)]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(pf), "Profile");
 
-  const data=XLSX.utils.aoa_to_sheet([["DO NOT EDIT — logbook data"],[JSON.stringify(state)]]);
+  const data=XLSX.utils.aoa_to_sheet(dataSheetAOA());
   XLSX.utils.book_append_sheet(wb, data, "_data");
   return wb;
+}
+// The hidden _data sheet stores the whole state as JSON. Excel caps any single cell
+// at 32,767 chars, so split long payloads across multiple rows (one chunk per row).
+function dataSheetAOA(){
+  const json=JSON.stringify(state), CH=30000, rows=[["DO NOT EDIT — logbook data"]];
+  for(let i=0;i<json.length;i+=CH) rows.push([json.slice(i,i+CH)]);
+  if(rows.length===1) rows.push([""]);
+  return rows;
+}
+// Reassemble the payload from row 1 onward — works for old single-cell files and new chunked ones.
+function readDataPayload(wb){
+  const aoa=XLSX.utils.sheet_to_json(wb.Sheets["_data"],{header:1});
+  return aoa.slice(1).map(r=>(r&&r[0]!=null)?String(r[0]):"").join("");
 }
 function wbBytes(){ return XLSX.write(buildWorkbook(), {bookType:"xlsx", type:"array"}); }
 // Last-resort workbook: only the hidden _data sheet, so your data can always be saved
 // and reloaded even if the formatted sheets fail to build for some reason.
 function dataOnlyBytes(){
   const wb=XLSX.utils.book_new();
-  const data=XLSX.utils.aoa_to_sheet([["DO NOT EDIT — logbook data"],[JSON.stringify(state)]]);
+  const data=XLSX.utils.aoa_to_sheet(dataSheetAOA());
   XLSX.utils.book_append_sheet(wb, data, "_data");
   return XLSX.write(wb, {bookType:"xlsx", type:"array"});
 }
@@ -1285,8 +1317,7 @@ async function openFile(){
     const buf=await file.arrayBuffer();
     const wb=XLSX.read(buf,{type:"array"});
     if(!wb.SheetNames.includes("_data")) return toast("Not a logbook file (no saved data)");
-    const aoa=XLSX.utils.sheet_to_json(wb.Sheets["_data"],{header:1});
-    state=migrate(JSON.parse(aoa[1][0]));
+    state=migrate(JSON.parse(readDataPayload(wb)));
     save(); render(); renderFileChip(); toast("Loaded "+file.name);
   }catch(e){ toast("Could not open file"); }
 }

@@ -440,7 +440,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.5";
 const APP_UPDATED = "December 8, 2026";
 const BLOCK_COUNTERS = [
   {f:"newborn",   lbl:"Newborn"},
@@ -517,6 +517,9 @@ function migrate(s){
   if(s.goals.visits.total===undefined) s.goals.visits.total=1500;
   s.goals.requirements ||= {};
   s.weeks ||= []; s.procedures ||= []; s.deliveries ||= []; s.research ||= []; s.qipi ||= [];
+  // normalize any non-string dates (e.g. Excel serial numbers from re-imported files)
+  s.procedures.forEach(p=>{ if(p && p.date!==undefined) p.date=toISO(p.date); });
+  s.deliveries.forEach(d=>{ if(d && d.date!==undefined) d.date=toISO(d.date); });
   s.rotationDone ||= {};
   s.counts ||= {};
   // procedure targets: ensure PCAT requirement (default 2) and the newer standard procedures
@@ -528,6 +531,8 @@ function migrate(s){
   ["nursingHome","home","cksa","pi"].forEach(k=>{ if(s.counts[k]===undefined) s.counts[k]=0; });
   const p=s.profile;
   ["dea","dea_exp","license","license_state","license_exp"].forEach(f=>{ if(p[f]===undefined) p[f]=""; });
+  ["dea_exp","license_exp"].forEach(f=>{ p[f]=toISO(p[f]); });
+  p.certifications.forEach(c=>{ if(c && c.exp!==undefined) c.exp=toISO(c.exp); });
   if(!p.ite){ p.ite={1:{score:(p.ite_pgy1??""),bayes:""},2:{score:"",bayes:""},3:{score:"",bayes:""}}; }
   else { [1,2,3].forEach(y=>{ p.ite[y] ||= {score:"",bayes:""}; if(p.ite[y].bayes===undefined) p.ite[y].bayes=""; }); }
   const KNOWN_MODS=["acgme","procedures","resident","certs","ite","abfm","summaries"];
@@ -571,7 +576,21 @@ function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catc
 function uid(arr){ return (arr.reduce((m,x)=>Math.max(m,x.id||0),0))+1; }
 const num = v => { const n=parseFloat(v); return isNaN(n)?0:n; };
 function esc(s){ return (s??"").toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
-function fmtDate(d){ if(!d) return ""; const [y,m,da]=d.split("-"); return `${+m}/${+da}/${y}`; }
+// Normalize any date-ish value to a "YYYY-MM-DD" (or "YYYY-MM") string.
+// Imported Excel files can hand us numbers (Excel serial dates) or Date objects.
+function toISO(d){
+  if(d==null || d==="") return "";
+  if(typeof d==="number" && isFinite(d)){ const dt=new Date(Math.round((d-25569)*86400000)); return isNaN(dt.getTime())?"":dt.toISOString().slice(0,10); }
+  if(d instanceof Date){ return isNaN(d.getTime())?"":d.toISOString().slice(0,10); }
+  return String(d);
+}
+// Display a stored date as M/D/YYYY (or M/YYYY for month-precision). Never throws.
+function fmtDate(d){
+  const s=toISO(d); if(!s) return "";
+  const m=s.match(/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/);
+  if(!m) return s;
+  return m[3] ? `${+m[2]}/${+m[3]}/${m[1]}` : `${+m[2]}/${m[1]}`;
+}
 
 /* ---------- computed ---------- */
 function sumsOf(weeks){
@@ -1223,6 +1242,14 @@ function buildWorkbook(){
   return wb;
 }
 function wbBytes(){ return XLSX.write(buildWorkbook(), {bookType:"xlsx", type:"array"}); }
+// Last-resort workbook: only the hidden _data sheet, so your data can always be saved
+// and reloaded even if the formatted sheets fail to build for some reason.
+function dataOnlyBytes(){
+  const wb=XLSX.utils.book_new();
+  const data=XLSX.utils.aoa_to_sheet([["DO NOT EDIT — logbook data"],[JSON.stringify(state)]]);
+  XLSX.utils.book_append_sheet(wb, data, "_data");
+  return XLSX.write(wb, {bookType:"xlsx", type:"array"});
+}
 
 function savedName(){ let n; try{ n=localStorage.getItem("rlb_savename"); }catch(e){} return n || ("Residency_Logbook_"+today()+".xlsx"); }
 function downloadBytes(bytes,name){
@@ -1235,7 +1262,12 @@ function downloadBytes(bytes,name){
 // Save = download a named .xlsx (reliable on every browser/OS). Data also auto-saves to
 // this device on every edit; the file is a portable backup / what you share with faculty.
 function saveFile(){
-  let bytes; try{ bytes=wbBytes(); }catch(e){ toast("Couldn't build the workbook"); return; }
+  let bytes, dataOnly=false;
+  try{ bytes=wbBytes(); }
+  catch(e){
+    try{ bytes=dataOnlyBytes(); dataOnly=true; }
+    catch(e2){ toast("Couldn't build the file: "+(e.message||e)); return; }
+  }
   const def=savedName();
   let name = (typeof window.prompt==="function")
     ? window.prompt("Save your data as an Excel file.\nKeep the same name to replace the previous file, or rename it to keep a separate copy:", def)
@@ -1243,8 +1275,8 @@ function saveFile(){
   if(name===null){ toast("Save canceled"); return; }   // user chose Cancel
   name=(name||"").trim()||def; if(!/\.xlsx$/i.test(name)) name+=".xlsx";
   try{ localStorage.setItem("rlb_savename",name); }catch(e){}
-  try{ downloadBytes(bytes,name); }catch(e){ toast("Save failed — try Export instead"); return; }
-  toast("Saved: "+name);
+  try{ downloadBytes(bytes,name); }catch(e){ toast("Save failed: "+(e.message||e)); return; }
+  toast(dataOnly ? "Saved your data (compact): "+name : "Saved: "+name);
 }
 async function openFile(){
   try{
@@ -1276,7 +1308,14 @@ state = load();
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();});
 document.getElementById("btnSave").onclick=saveFile;
 document.getElementById("btnOpen").onclick=openFile;
-document.getElementById("btnExport").onclick=()=>{ downloadBytes(wbBytes(),"Residency_Logbook_"+today()+".xlsx"); toast("Exported a copy to share"); };
+document.getElementById("btnExport").onclick=()=>{
+  let bytes, dataOnly=false;
+  try{ bytes=wbBytes(); }
+  catch(e){ try{ bytes=dataOnlyBytes(); dataOnly=true; }catch(e2){ toast("Couldn't build the file: "+(e.message||e)); return; } }
+  try{ downloadBytes(bytes,"Residency_Logbook_"+today()+".xlsx"); }
+  catch(e){ toast("Export failed: "+(e.message||e)); return; }
+  toast(dataOnly ? "Exported your data (compact copy)" : "Exported a copy to share");
+};
 document.getElementById("who").textContent=state.profile.name;
 (function(){ const v=document.getElementById("verTag"); if(v) v.textContent="v"+APP_VERSION+" · updated "+APP_UPDATED; })();
 /* keep the sticky nav pinned exactly under the top bar, whatever its rendered height */

@@ -285,8 +285,7 @@ td.date input{font-family:var(--mono)}
   <div class="spacer"></div>
   <div class="filechip" id="filechip"><span class="dot"></span><span class="fname">working copy</span></div>
   <button class="tbtn" id="btnOpen">Open…</button>
-  <button class="tbtn" id="btnExport">Export</button>
-  <button class="tbtn primary" id="btnSave">Save</button>
+  <button class="tbtn primary" id="btnSave">Export</button>
 </div>
 <div class="shell">
   <nav class="nav">
@@ -443,7 +442,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
-const APP_VERSION = "1.9";
+const APP_VERSION = "2.0";
 const APP_UPDATED = "December 8, 2026";
 const BLOCK_COUNTERS = [
   {f:"newborn",   lbl:"Newborn"},
@@ -1332,14 +1331,6 @@ state = load();
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();});
 document.getElementById("btnSave").onclick=saveFile;
 document.getElementById("btnOpen").onclick=openFile;
-document.getElementById("btnExport").onclick=()=>{
-  let bytes, dataOnly=false;
-  try{ bytes=wbBytes(); }
-  catch(e){ try{ bytes=dataOnlyBytes(); dataOnly=true; }catch(e2){ toast("Couldn't build the file: "+(e.message||e)); return; } }
-  try{ downloadBytes(bytes,"Residency_Logbook_"+today()+".xlsx"); }
-  catch(e){ toast("Export failed: "+(e.message||e)); return; }
-  toast(dataOnly ? "Exported your data (compact copy)" : "Exported a copy to share");
-};
 document.getElementById("who").textContent=state.profile.name;
 (function(){ const v=document.getElementById("verTag"); if(v) v.textContent="v"+APP_VERSION+" · updated "+APP_UPDATED; })();
 /* keep the sticky nav pinned exactly under the top bar, whatever its rendered height */

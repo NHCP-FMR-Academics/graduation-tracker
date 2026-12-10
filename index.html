@@ -436,7 +436,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   },
   {
    "name": "Circumcision",
-   "required": 5
+   "required": 10
   }
  ],
  "weeks": [],
@@ -446,7 +446,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
-const APP_VERSION = "2.3";
+const APP_VERSION = "2.4";
 const APP_UPDATED = "December 9, 2026";
 const BLOCK_COUNTERS = [
   {f:"newborn",   lbl:"Newborn clinic"},
@@ -531,9 +531,11 @@ function migrate(s){
   // procedure targets: ensure PCAT requirement (default 2) and the newer standard procedures
   s.procedureTargets ||= [];
   s.procedureTargets.forEach(t=>{ if(t.pcatRequired===undefined) t.pcatRequired=2; });
-  [["Bracing / Splinting",5],["Shave / Punch Biopsy",5],["Circumcision",5]].forEach(([name,req])=>{
+  [["Bracing / Splinting",5],["Shave / Punch Biopsy",5],["Circumcision",10]].forEach(([name,req])=>{
     if(!s.procedureTargets.some(t=>t.name===name)) s.procedureTargets.push({name,required:req,pcatRequired:2});
   });
+  // one-time correction: bump the brief Circumcision placeholder (5) to its real goal (10)
+  if(!s._circ10){ const c=s.procedureTargets.find(t=>t.name==="Circumcision"); if(c && num(c.required)===5) c.required=10; s._circ10=true; }
   ["nursingHome","home","cksa","pi"].forEach(k=>{ if(s.counts[k]===undefined) s.counts[k]=0; });
   const p=s.profile;
   ["dea","dea_exp","license","license_state","license_exp"].forEach(f=>{ if(p[f]===undefined) p[f]=""; });

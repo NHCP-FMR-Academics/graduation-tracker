@@ -433,6 +433,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   {
    "name": "IUD Insertion",
    "required": 5
+  },
+  {
+   "name": "Circumcision",
+   "required": 5
   }
  ],
  "weeks": [],
@@ -442,7 +446,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 };</script>
 <script>/* ===== Residency Logbook ===== */
 const LS_KEY = "rlb_v1";
-const APP_VERSION = "2.2";
+const APP_VERSION = "2.3";
 const APP_UPDATED = "December 9, 2026";
 const BLOCK_COUNTERS = [
   {f:"newborn",   lbl:"Newborn clinic"},
@@ -527,7 +531,7 @@ function migrate(s){
   // procedure targets: ensure PCAT requirement (default 2) and the newer standard procedures
   s.procedureTargets ||= [];
   s.procedureTargets.forEach(t=>{ if(t.pcatRequired===undefined) t.pcatRequired=2; });
-  [["Bracing / Splinting",5],["Shave / Punch Biopsy",5]].forEach(([name,req])=>{
+  [["Bracing / Splinting",5],["Shave / Punch Biopsy",5],["Circumcision",5]].forEach(([name,req])=>{
     if(!s.procedureTargets.some(t=>t.name===name)) s.procedureTargets.push({name,required:req,pcatRequired:2});
   });
   ["nursingHome","home","cksa","pi"].forEach(k=>{ if(s.counts[k]===undefined) s.counts[k]=0; });
